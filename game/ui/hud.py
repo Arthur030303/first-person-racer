@@ -1,39 +1,67 @@
-"""Defines the Heads-Up Display (HUD) for the game."""
+"""Heads-up display for the racing game."""
 
-from ursina import Entity, Text, camera, color, time
+from ursina import Entity, Text, camera, color
+from game.systems.lap_system import format_time
+
 
 class HUD(Entity):
-    """Displays speed and elapsed time to the player."""
+    """Displays speed, lap number, current lap, and best lap."""
 
-    def __init__(self, car, **kwargs):
-        """Initializes the HUD elements."""
+    def __init__(self, car, lap_system, **kwargs):
+        """Initializes all HUD text elements."""
         super().__init__(parent=camera.ui, **kwargs)
         self.car = car
-        
+        self.lap_system = lap_system
+
+        # Bottom-Right: Speed (Like MotoGP)
         self.speed_text = Text(
             text='0 km/h',
-            position=(-0.85, 0.45),
-            scale=2,
+            position=(0.45, -0.4),
+            scale=1.5,
             color=color.white,
-            background=True
+            background=True,
+            background_color=color.rgba(0, 0, 0, 150)
         )
         
-        self.time_text = Text(
+        # Top-Right: Timer
+        self.current_lap_text = Text(
             text='00:00.00',
-            position=(0.6, 0.45),
-            scale=2,
+            position=(0.35, 0.45),
+            scale=1.5,
             color=color.white,
-            background=True
+            background=True,
+            background_color=color.rgba(0, 0, 0, 150)
         )
-        self.elapsed_time = 0
+        
+        # Top-Right (Below Timer): Best Lap
+        self.best_lap_text = Text(
+            text='Best: --:--.--',
+            position=(0.3, 0.35),
+            scale=1.0,
+            color=color.lime,
+            background=True,
+            background_color=color.rgba(0, 0, 0, 150)
+        )
+
+        # Top-Left: Lap counter
+        self.lap_text = Text(
+            text='Lap 1',
+            position=(-0.45, 0.45),
+            scale=1.5,
+            color=color.white,
+            background=True,
+            background_color=color.rgba(0, 0, 0, 150)
+        )
 
     def update(self):
-        """Updates the HUD text every frame."""
-        display_speed = int(self.car.speed * 10)
-        self.speed_text.text = f'{display_speed} km/h'
+        """Updates all HUD text every frame."""
+        self.speed_text.text = f'{int(self.car.speed * 10)} km/h'
+        self.lap_text.text = f'LAP {self.lap_system.lap_count + 1}'
 
-        self.elapsed_time += time.dt
-        minutes = int(self.elapsed_time // 60)
-        seconds = int(self.elapsed_time % 60)
-        milliseconds = int((self.elapsed_time * 100) % 100)
-        self.time_text.text = f'{minutes:02d}:{seconds:02d}.{milliseconds:02d}'
+        current = self.lap_system.get_current_lap_time()
+        self.current_lap_text.text = format_time(current)
+
+        if self.lap_system.best_lap_time is not None:
+            self.best_lap_text.text = (
+                f'BEST: {format_time(self.lap_system.best_lap_time)}'
+            )
